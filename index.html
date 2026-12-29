@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HTML5 Semantic Tags</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* ---------- Palette (from the original PowerPoint, plus cardboard) ---------- */
+:root{
+  --teal:#0b4f4a; --teal2:#1f7f75; --night:#062f2c; --mint:#9ad1c4; --pale:#e6f2ef;
+  --coral:#ff6f59; --wine:#6d2735; --ink:#12302d; --white:#fff;
+  --card:#cb9f6c; --card2:#b38653; --tape:#e6cda4;
+  --head:"Bahnschrift Condensed","Bahnschrift SemiBold Condensed","Barlow Condensed","Arial Narrow",sans-serif;
+  --body:"Bahnschrift","Barlow","Segoe UI",system-ui,sans-serif;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  --ease:cubic-bezier(.2,.9,.25,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--teal);font:400 30px/1.4 var(--body);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+:focus-visible{outline:4px solid var(--coral);outline-offset:4px}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+code{font-family:var(--mono);font-weight:700}
+code,.lab,.tree,.pin{font-variant-ligatures:none}
+
+/* ---------- Background wipe ---------- */
+#bg i{position:fixed;inset:0;display:block}
+#bg i.fwd{animation:wipeF .85s var(--ease)}
+#bg i.back{animation:wipeB .85s var(--ease)}
+@keyframes wipeF{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+@keyframes wipeB{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+
+/* ---------- Stage: a fixed 1600 x 900 canvas scaled to the screen ---------- */
+#stage{position:fixed;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0}
+.slide{position:absolute;inset:0;color:var(--fg);visibility:hidden;opacity:0;transition:opacity .25s,visibility 0s .25s}
+.slide.on{visibility:visible;opacity:1;transition:opacity .4s .15s}
+.slide>*{position:absolute}
+.slide header{left:100px;top:66px;right:100px}
+h1{font:700 160px/.92 var(--head);letter-spacing:-.01em}
+h2{font:700 80px/1 var(--head)}
+h1 .w,h2 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.12em;margin-bottom:-.12em}
+h1 .w b,h2 .w b{display:inline-block;font-weight:inherit;transform:translateY(115%)}
+.on h1 .w b,.on h2 .w b{transform:none;transition:transform .8s var(--ease) calc(.2s + var(--i)*.06s)}
+.lede{font-size:34px;line-height:1.35;margin-top:18px;max-width:1150px}
+[data-s],[data-u]{transition:opacity .5s,transform .7s var(--ease)}
+[data-s]:not(.seen){opacity:0;transform:translateY(24px);pointer-events:none}
+[data-u].gone{opacity:0;transform:translateY(-24px);pointer-events:none}
+
+/* ---------- The page: seven blocks that live through the whole deck ---------- */
+#page{position:absolute;left:0;top:0;width:800px;height:670px;transform-origin:0 0;transition:transform 1s var(--ease);pointer-events:none}
+#frame{position:absolute;inset:0;background:#fff;border-radius:16px;box-shadow:14px 16px 0 rgba(4,30,28,.28);transition:opacity .5s}
+#frame::before{content:"";position:absolute;left:20px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--coral);box-shadow:24px 0 var(--mint),48px 0 var(--teal2)}
+#frame::after{content:"mango-times.example";position:absolute;left:110px;top:11px;width:420px;height:28px;border-radius:14px;background:var(--pale);font:500 17px/28px var(--body);padding-left:16px;color:#3d5f5b}
+#page.noframe #frame{opacity:0}
+.slot{position:absolute;border:3px dashed #a9c9c3;border-radius:8px;opacity:0;transition:opacity .5s}
+#page.slots .slot{opacity:1}
+.blk{position:absolute;border-radius:8px;overflow:hidden;color:var(--ink);background:var(--c);
+  transition:left .9s var(--ease),top .9s var(--ease),width .9s var(--ease),height .9s var(--ease),transform .9s var(--ease),opacity .5s,background-color .5s;
+  transition-delay:calc(var(--n)*var(--lag,45ms))}
+.blk.header{--c:var(--coral)} .blk.nav{--c:var(--teal2)} .blk.main{--c:#cfe6e0} .blk.article{--c:#fff}
+.blk.section{--c:#ffe0d6} .blk.aside{--c:var(--mint)} .blk.footer{--c:var(--teal)}
+.blk .in{position:absolute;inset:0;padding:14px 20px;transition:opacity .4s;font-size:21px;line-height:1.35}
+.blk h4{margin:0;font:700 32px/1.1 var(--head)}
+.blk.header .in{display:flex;align-items:center;gap:14px}.blk.header h4{font-size:46px}
+.blk.nav .in{display:flex;align-items:center;gap:34px;color:#fff;font-weight:600;font-size:22px}
+.blk.footer .in{display:flex;align-items:center;color:#fff;font-size:20px}
+.blk.article p{margin-top:8px;max-width:440px}
+.blk.section h4{font-size:26px}.blk.section p{margin-top:4px;font-size:20px}
+.blk.aside .in{padding-top:62px}.blk.aside h4{font-size:26px;margin-bottom:8px}.blk.aside li{padding:9px 0;border-top:2px solid rgba(11,79,74,.25);font-size:20px}
+.lab{position:absolute;left:100%;top:0;transform:translate(calc(-100% - 10px),10px);background:#fff;color:var(--teal);border-radius:5px;padding:0 10px;font:700 21px/32px var(--mono);white-space:nowrap;
+  box-shadow:0 0 0 2px rgba(11,79,74,.16);transition:left .7s var(--ease),top .7s var(--ease),transform .7s var(--ease),font-size .5s,line-height .5s,background-color .4s,padding .5s}
+.blk.main .lab{transform:translate(calc(-100% - 10px),4px);line-height:30px}
+.blk:is(.header,.nav,.footer) .lab{top:50%;transform:translate(calc(-100% - 12px),-50%)}
+.lab.swap{animation:swap .5s var(--ease)}
+@keyframes swap{0%{clip-path:inset(50% 0)}100%{clip-path:inset(0)}}
+/* plain: the content shows but every label only says div */
+.blk.plain .lab{background:var(--tape);color:#5a3d1a}
+/* chip and box: one big centred label */
+.blk:is(.chip,.box) .in{opacity:0}
+.blk:is(.chip,.box) .lab{left:50%;top:50%;transform:translate(-50%,-50%);font-size:36px;line-height:58px;padding:0 18px}
+.blk.chip:is(.article,.main,.footer){box-shadow:inset 0 0 0 3px var(--mint)}
+.carton{position:absolute;inset:0;opacity:0;transition:opacity .4s;background:
+  linear-gradient(var(--card2),var(--card2)) 0 0/100% 5px no-repeat,
+  linear-gradient(90deg,transparent calc(50% - 32px),var(--tape) 0 calc(50% + 32px),transparent 0),
+  linear-gradient(90deg,var(--card) 90%,var(--card2) 0)}
+.carton svg{position:absolute;left:16px;bottom:14px;width:46px;fill:none;stroke:#7d5628;stroke-width:4}
+.blk.box .carton{opacity:1}
+.blk.box .lab{background:#fff;color:#5a3d1a}
+.blk.small .carton svg{display:none}
+.blk.small .lab{font-size:21px!important;line-height:32px!important;padding:0 10px!important}
+.blk.dim{opacity:.22!important}
+#page.fin .blk.header{--c:#12302d}
+.blk.bare .in{opacity:0}
+#ring{position:absolute;border:7px solid var(--coral);border-radius:14px;box-shadow:0 0 0 4px #fff;opacity:0;transition:all .6s var(--ease)}
+#ring.on{opacity:1}
+
+/* ---------- Per-slide pieces ---------- */
+/* 2 meaning */
+.cap{font:700 37px/1.2 var(--head)}
+.carton-s{width:480px;height:176px;border-radius:8px;overflow:hidden;color:#3b2609}
+.carton-s .carton{opacity:1}
+.carton-s div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:6px;text-align:center;padding:10px 26px 12px;white-space:nowrap;font-size:28px;line-height:1.25}
+.carton-s code{display:block;font-size:38px}
+.extra{width:246px;height:110px;border-radius:8px;border:3px solid var(--teal);display:grid;place-items:center;font-size:36px}
+/* 3 before / after */
+.cmp{left:100px;top:206px;width:670px}
+.cmp li{display:grid;grid-template-columns:425px 1fr;align-items:center;height:84px;border-top:2px solid #b7d5cf}
+.cmp li:last-child{border-bottom:2px solid #b7d5cf}
+.flip{position:relative;display:block;height:46px;overflow:hidden;line-height:46px;white-space:nowrap}
+.flip>*{position:absolute;left:0;top:0;transition:transform .6s var(--ease);transition-delay:calc(var(--n)*70ms)}
+.flip>:last-child{transform:translateY(110%)}
+.sem .flip>:first-child{transform:translateY(-110%)}.sem .flip>:last-child{transform:none}
+.cmp code{font-size:27px}.cmp code:last-child{color:#b23420}.cmp .know{font-size:28px;color:#5b4a35}.cmp .know>:last-child{color:var(--teal);font-weight:600}
+/* 4 build */
+.big{left:100px;top:196px;width:660px}
+.big code{display:block;font-size:84px;line-height:1.1;color:var(--coral)}
+.big p{font-size:36px;margin-top:8px}
+.big.pop>*{animation:pop .6s var(--ease)}
+@keyframes pop{from{transform:translateX(-50px);opacity:0}}
+.tree{left:100px;top:424px;width:640px;font:500 27px/41px var(--mono);white-space:pre;color:#b9dbd3}
+.tree li{opacity:0;transform:translateX(-24px);transition:.5s var(--ease);padding:0 14px;margin-left:-14px;border-radius:6px;width:max-content}
+.tree li.in{opacity:1;transform:none}.tree li.now{background:var(--coral);color:var(--ink);font-weight:700}
+/* 5 choose */
+.ask{left:100px;top:198px;width:1400px}
+.ask li{height:120px;display:flex;align-items:center;border-top:2px solid rgba(255,255,255,.28);opacity:.45;transition:opacity .5s}
+.ask li.lit{opacity:1}
+.ask p{width:850px;font-size:36px;line-height:1.25}
+.ask span{width:130px;text-align:right;font-size:28px;opacity:0;transform:translateX(-30px);transition:.5s var(--ease)}
+.ask li.ans span{opacity:1;transform:none}
+.ask small{position:absolute;font-size:24px}
+.divc{left:1130px;top:690px;width:320px;height:86px;border-radius:8px;overflow:hidden}
+.divc .carton{opacity:1}.divc code{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#5a3d1a;border-radius:5px;padding:0 18px;font-size:36px;line-height:58px}
+/* 6 reasons */
+.reasons{left:900px;top:206px;width:600px}
+.reasons li{padding:22px 0;border-top:3px solid rgba(255,255,255,.3);transition:opacity .5s,transform .7s var(--ease)}
+.reasons h3{font:700 52px/1.05 var(--head)}
+.reasons p{font-size:31px;line-height:1.35;margin-top:8px}
+.reasons li.old{opacity:.55}
+/* 7 thank you */
+.end h2{font-size:200px}
+.end .who{font:700 76px/1.1 var(--head);margin-top:22px}
+.end .lede{font-size:38px;margin-top:44px;max-width:680px}
+
+/* ---------- Controls, notes, overview ---------- */
+#ui{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;gap:6px;padding:8px 16px;color:var(--fg);font:500 15px/1 var(--body);transition:opacity .4s}
+#ui.idle{opacity:0}
+#ui:focus-within{opacity:1}
+#ui button{min-width:44px;height:40px;border-radius:8px;padding:0 10px;display:grid;place-items:center}
+#ui button:hover{background:rgba(127,160,155,.35)}
+#ui svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#ui span{flex:1}
+#bar{position:fixed;left:0;bottom:0;height:5px;background:var(--fg);opacity:.75;z-index:21;transition:width .6s var(--ease)}
+#notes{position:fixed;z-index:30;left:50%;bottom:62px;width:min(900px,92vw);max-height:40vh;overflow:auto;transform:translateX(-50%);background:#fff;color:var(--ink);border-radius:12px;padding:18px 24px;font-size:20px;line-height:1.5;white-space:pre-line;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#map{position:fixed;inset:0;z-index:40;background:var(--night);color:#fff;padding:5vh 6vw;overflow:auto}
+#map h2{font-size:44px;margin-bottom:24px}
+#map ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+#map button{width:100%;min-height:120px;text-align:left;padding:16px 18px;border-radius:10px;font:600 26px/1.1 var(--head);display:flex;align-items:flex-end;transition:transform .25s}
+#map button:hover{transform:translateY(-4px)}#map [aria-current=true]{outline:4px solid #fff;outline-offset:3px}
+#map p{font-size:17px;margin-top:26px;opacity:.85}
+[hidden]{display:none!important}
+.notes{display:none}
+@media(prefers-reduced-motion:reduce){body:not(.motion) *,body:not(.motion) *::before,body:not(.motion) *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+
+<main id="stage">
+
+<section class="slide" id="cover" data-bg="#0b4f4a" data-fg="#fff" data-steps="0">
+  <header style="top:176px;right:auto;width:600px">
+    <h1>HTML5 Semantic Tags</h1>
+    <p class="lede" style="font-size:38px;margin-top:34px">Tags that say what each part of a page means</p>
+  </header>
+  <aside class="notes">Good morning everyone. My name is Mahathi Aishwarya, and my topic is HTML5 semantic tags.
+These are tags that tell us, and the browser, what each part of a web page means.</aside>
+</section>
+
+<section class="slide" id="meaning" data-bg="#bfe0d8" data-fg="#12302d" data-steps="1">
+  <header>
+    <h2>Semantic means “related to meaning”</h2>
+    <p class="lede">A semantic tag is a tag whose name tells you what it holds.</p>
+  </header>
+  <p class="cap" style="left:100px;top:286px">Non-semantic: the name says nothing</p>
+  <div class="carton-s" style="left:100px;top:360px"><i class="carton"></i><div><code>&lt;div&gt;</code>Just a box</div></div>
+  <div class="carton-s" style="left:100px;top:556px"><i class="carton"></i><div><code>&lt;span&gt;</code>Just some text</div></div>
+  <p class="cap" data-s="1" style="left:720px;top:286px">Semantic: the name says what is inside</p>
+  <code class="extra" data-s="1" style="left:986px;top:620px;transition-delay:.4s">&lt;figure&gt;</code>
+  <code class="extra" data-s="1" style="left:1252px;top:620px;transition-delay:.5s">&lt;time&gt;</code>
+  <p data-s="1" style="left:720px;top:752px;font-size:32px;transition-delay:.6s">The first seven build the layout of a page.</p>
+  <aside class="notes">The word semantic means "related to meaning".
+Tags like div and span are non-semantic. Their names tell us nothing about the content.
+[Click] But look at these names: header, nav, article, footer. Just by reading the name, we know what is inside. These are semantic tags.</aside>
+</section>
+
+<section class="slide" id="compare" data-bg="#e6f2ef" data-fg="#12302d" data-steps="1">
+  <header><h2 style="font-size:72px">Same page, but now the browser understands it</h2></header>
+  <ul class="cmp" id="cmp"></ul>
+  <aside class="notes">Before HTML5, most pages were built with div tags, like the ones on the left. We can read the class names, but to the browser every one of them is just a box.
+[Click] Here is the same page with semantic tags. Now the browser knows which part is the header, the navigation, the main content and the footer. The page can look exactly the same, but now it has meaning.</aside>
+</section>
+
+<section class="slide" id="build" data-bg="#0b4f4a" data-fg="#fff" data-steps="7">
+  <header><h2>Build a page, one tag at a time</h2></header>
+  <div class="big" id="big"></div>
+  <ul class="tree" id="tree"></ul>
+  <aside class="notes">Let us build a small page, one tag at a time.
+[Click] header holds the introduction, like the site name and logo.
+[Click] nav holds the main links.
+[Click] main holds the main content. A page should show only one main.
+[Click] article is content that makes sense on its own, like a blog post or a news story.
+[Click] section is one part of something bigger, usually with its own heading.
+[Click] aside is for extra, related content, like a sidebar.
+[Click] And footer holds the closing details, like contact and copyright.</aside>
+</section>
+
+<section class="slide" id="choose" data-bg="#6d2735" data-fg="#fff" data-steps="5">
+  <header><h2>Which tag should I use?</h2></header>
+  <ol class="ask" id="ask"></ol>
+  <div class="divc" data-s="5"><i class="carton"></i><code>&lt;div&gt;</code></div>
+  <aside class="notes">Sometimes it is hard to choose, so here are some simple questions. Ask them from top to bottom and stop at the first yes.
+[Click] Does the content make sense on its own? Use article.
+[Click] Is it one part of something bigger, with its own heading? Use section.
+[Click] Is it extra, related content? Use aside.
+[Click] Is it a group of important links? Use nav.
+[Click] And if no other tag fits, and you only need a box for styling, a div is still fine.</aside>
+</section>
+
+<section class="slide" id="why" data-bg="#0b4f4a" data-fg="#fff" data-steps="3">
+  <header><h2>Why semantic tags matter</h2></header>
+  <ul class="reasons">
+    <li data-s="1"><h3>Everyone can use it</h3><p>Screen readers can jump straight to the navigation or the main content.</p></li>
+    <li data-s="2"><h3>Search understands it</h3><p>Search engines can tell the main content from the menus around it.</p></li>
+    <li data-s="3"><h3>Code is easier to read</h3><p>The tag name already says what is inside, so your team finds things faster.</p></li>
+  </ul>
+  <aside class="notes">So why should we use them?
+[Click] First, accessibility. Screen readers can jump straight to the navigation or the main content.
+[Click] Second, search engines can understand the page better.
+[Click] And third, the code is easier to read, for us and for our team.</aside>
+</section>
+
+<section class="slide end" id="end" data-bg="#ff6f59" data-fg="#12302d" data-steps="0">
+  <header style="top:190px;right:auto;width:800px">
+    <h2>Thank you</h2>
+    <p class="who">Mahathi Aishwarya</p>
+    <p class="lede">Semantic tags give meaning to a page, for the browser and for people.<br><b>Any questions?</b></p>
+  </header>
+  <aside class="notes">So, semantic tags give meaning to a page, for the browser and for people. Thank you. Any questions?</aside>
+</section>
+
+<!-- The mock website. Drawn with plain boxes on purpose: this document already has its own real main and header. -->
+<div id="page" aria-hidden="true"><div id="frame"></div></div>
+</main>
+
+<footer id="ui">
+  <nav aria-label="Slides" style="display:flex;gap:6px;align-items:center">
+    <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="mapb" title="All slides (O)"><b id="count"></b></button>
+  </nav>
+  <span></span>
+  <button id="nb" title="Speaker notes (N)">Notes</button>
+  <button id="sb" title="Presenter window (S)">Presenter</button>
+  <button id="fb" title="Full screen (F)">Full screen</button>
+</footer>
+<div id="bar"></div>
+<div id="notes" hidden></div>
+<nav id="map" aria-label="All slides" hidden><h2>All slides</h2><ol></ol>
+<p>Keys: arrows or space to move, O all slides, F full screen, N notes, S presenter window</p></nav>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const tag=n=>`&lt;${n}&gt;`;
+const TAGS=['header','nav','main','article','section','aside','footer'];
+
+/* ---------- Content you can edit ---------- */
+const COMPARE=[ // old class, new tag, what the browser knows, indent
+  ['top','header','the page header',0],['links','nav','navigation links',0],['content','main','the main content',0],
+  ['post','article','a complete story',1],['part','section','one part of it',2],['side','aside','extra content',0],['bottom','footer','the page footer',0]];
+const BUILD=[['header','Site name and logo'],['nav','The main links'],['main','The main content, once per page'],
+  ['article','Makes sense on its own'],['section','One part of something bigger'],['aside','Extra, related content'],['footer','Contact and copyright']];
+const TREE=[[1,'<header>…</header>'],[2,'<nav>…</nav>'],[3,'<main>'],[4,'  <article>'],[5,'    <section>…</section>'],[4,'  </article>'],[3,'</main>'],[6,'<aside>…</aside>'],[7,'<footer>…</footer>']];
+const ASK=['Does it make sense on its own, like a news story?','Is it one part of something bigger, with its own heading?','Is it extra content, related to the main topic?','Is it a group of important links?','Does nothing else fit, and you only need a box for styling?'];
+/* ---------- Build the mock page ---------- */
+const UP='<svg viewBox="0 0 46 40"><path d="M12 32V8M4 16l8-9 8 9M34 32V8M26 16l8-9 8 9M2 37h42"/></svg>';
+const MANGO='<svg width="56" viewBox="0 0 120 120"><path d="M26 34C46 18 80 28 92 58c6 16 6 32 18 42 2 3 1 5-2 6-24 8-54 8-74-6C8 82 4 50 26 34z" fill="#ffc65c"/><path d="M8 72c18 28 56 32 98 26l4 4c0 3-1 3-2 4-24 8-54 8-74-6C22 92 12 82 8 72z" fill="#f58a3c"/><path d="M38 26C52 8 78 6 96 16 80 30 58 34 38 26z" fill="#0b4f4a"/></svg>';
+const INNER={header:MANGO+'<h4>Mango Times</h4>',nav:'<i style="font-style:normal">Home</i><i style="font-style:normal">Recipes</i><i style="font-style:normal">Stories</i><i style="font-style:normal">About</i>',main:'',
+  article:'<h4>How to pick a ripe mango</h4><p>Forget the colour. Use your nose and your thumb.</p>',section:'<h4>Smell the stem</h4><p>A ripe mango smells sweet<br>near the stem.</p>',
+  aside:'<h4>You may also like</h4><ul><li>Mango lassi</li><li>Raw mango pickle</li><li>Mango rice</li></ul>',footer:'© 2026 Mango Times'};
+const HOME={header:[20,52,760,96],nav:[20,160,760,52],main:[20,224,540,350],article:[36,262,508,296],section:[56,412,468,130],aside:[572,224,208,350],footer:[20,586,760,64]};
+const page=$('#page'), blk={};
+const place=(e,[x,y,w,h])=>Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+for(const t of TAGS){const s=document.createElement('div');s.className='slot';place(s,HOME[t]);page.append(s)}
+TAGS.forEach((t,i)=>{const e=document.createElement('div');e.className='blk '+t;e.style.setProperty('--n',i);
+  e.innerHTML=`<div class="in">${INNER[t]}</div><i class="carton">${UP}</i><span class="lab"></span>`;
+  page.append(e);blk[t]=e});
+const ring=document.createElement('div');ring.id='ring';page.append(ring);
+$$('.carton-s .carton').forEach(c=>c.innerHTML=UP);
+
+/* ---------- Build lists ---------- */
+$('#cmp').innerHTML=COMPARE.map(([c,t,k,d],i)=>`<li style="--n:${i}"><span class="flip" style="margin-left:${d*26}px"><code>${tag(`div class="${c}"`)}</code><code>${tag(t)}</code></span><span class="flip know"><span>just a box</span><span>${k}</span></span></li>`).join('');
+$('#tree').innerHTML=TREE.map(([n,s])=>`<li data-n="${n}">${s.replace(/</g,'&lt;')}</li>`).join('');
+$('#ask').innerHTML=ASK.map(q=>`<li><p>${q}</p><span>Yes, use</span></li>`).join('');
+$$('.slide h1,.slide h2').forEach(h=>{h.innerHTML=h.textContent.trim().split(/\s+/).map((w,i)=>`<span class="w" style="--i:${i}"><b>${w}</b></span>`).join(' ')});
+
+/* ---------- Where the seven blocks go on each slide ---------- */
+const slides=$$('.slide'); let at=0, step=0, intro=true;
+const cur=()=>slides[at];
+const all=(mode,extra={})=>Object.fromEntries(TAGS.map(t=>[t,{r:HOME[t],mode,...extra}]));
+const MARKQ={header:[95,150,-52],nav:[235,38,-8],main:[405,82,38],article:[455,222,-80],aside:[350,342,-40],section:[268,452,-90],footer:[268,610,0]};
+const VIEWS={
+  cover:()=>intro?{x:740,y:110,s:.98,frame:0,b:Object.fromEntries(TAGS.map((t,i)=>[t,{r:[(i*337)%700,(i*211)%560,220,130],rot:(i%2?1:-1)*(8+i*3),mode:'box',op:0}]))}
+    :{x:740,y:116,s:.98,frame:1,lag:'90ms',b:all('tag')},
+  meaning:()=>({x:0,y:0,s:1,frame:0,b:Object.fromEntries(TAGS.map((t,i)=>[t,{r:[720+i%3*266+(step?0:900),360+(i/3|0)*130,246,110],mode:'chip',op:step?1:0}]))}),
+  compare:()=>({x:812,y:204,s:.88,frame:1,b:all(step?'tag':'plain')}),
+  build:()=>({x:800,y:196,s:.88,frame:1,slots:1,lag:'0ms',b:Object.fromEntries(TAGS.map((t,i)=>{const [x,y,w,h]=HOME[t],on=i<step;return[t,{r:[x,on?y:y-90,w,h],mode:'tag',op:on?1:0}]}))}),
+  choose:()=>({x:0,y:0,s:1,frame:0,lag:'0ms',b:Object.fromEntries(TAGS.map(t=>{const i=['article','section','aside','nav'].indexOf(t),on=i>=0&&i<step;return[t,{r:[on?1130:1700,215+Math.max(i,0)*120,320,86],mode:'chip',op:on?1:0}]}))}),
+  why:()=>({x:100,y:200,s:.88,frame:1,b:Object.fromEntries(TAGS.map(t=>[t,{r:HOME[t],mode:'tag',bare:step===3,dim:step===2&&!['main','article','section'].includes(t)}]))}),
+  end:()=>({x:880,y:100,s:1,frame:0,cls:'fin',b:Object.fromEntries(TAGS.map(t=>{const [x,y,r]=MARKQ[t];return[t,{r:[x,y,196,t==='footer'?84:76],rot:r,mode:'chip',small:1}]}))})
+};
+function drawPage(){
+  const v=VIEWS[cur().id]();
+  page.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.s})`;
+  page.className=[v.frame?'':'noframe',v.slots?'slots':'',v.cls||''].join(' ');
+  page.style.setProperty('--lag',v.lag||'45ms');
+  for(const t of TAGS){const e=blk[t],o=v.b[t];place(e,o.r);
+    e.style.transform=`rotate(${o.rot||0}deg)`;e.style.opacity=o.op??1;
+    e.className=`blk ${t} ${o.mode} ${v.small||o.small?'small':''} ${o.dim?'dim':''} ${o.bare?'bare':''}`;
+    const text=o.mode==='box'||o.mode==='plain'?'<div>':`<${t}>`,l=e.querySelector('.lab');
+    if(l.textContent!==text){l.textContent=text;l.classList.remove('swap');void l.offsetWidth;l.classList.add('swap')}}
+}
+function focusOn(t){ring.classList.toggle('on',!!t);if(t){const [x,y,w,h]=HOME[t];place(ring,[x-8,y-8,w+16,h+16])}}
+
+/* ---------- Slide-specific drawing ---------- */
+let hop;
+const DRAW={
+  compare(){$('#cmp').classList.toggle('sem',step>0)},
+  build(){const b=$('#big'),[t,d]=BUILD[step-1]||['','An empty page. Press next to add the first tag.'];
+    b.innerHTML=t?`<code>${tag(t)}</code><p>${d}</p>`:`<p>${d}</p>`;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+    $$('#tree li').forEach(l=>{l.classList.toggle('in',l.dataset.n<=step);l.classList.toggle('now',+l.dataset.n===step)})},
+  choose(){$$('#ask li').forEach((l,i)=>{l.classList.toggle('lit',i<=step);l.classList.toggle('ans',i<step)})},
+  why(){$$('.reasons li').forEach((l,i)=>l.classList.toggle('old',i<step-1));
+    if(step===1){const seq=['nav','main'];let k=0;const f=()=>focusOn(seq[k++%2]);f();hop=setInterval(f,1400)}}
+};
+
+/* ---------- Render and move ---------- */
+function render(){
+  clearInterval(hop);focusOn(null);
+  const s=cur(),last=+s.dataset.steps;
+  slides.forEach(x=>x.classList.toggle('on',x===s));
+  s.querySelectorAll('[data-s]').forEach(e=>e.classList.toggle('seen',step>=e.dataset.s));
+  s.querySelectorAll('[data-u]').forEach(e=>e.classList.toggle('gone',step>=e.dataset.u));
+  drawPage();DRAW[s.id]?.();
+  $('#count').textContent=`${at+1} / ${slides.length}`;
+  $('#bar').style.width=(at+(last?step/last:1))/slides.length*100+'%';
+  $('#notes').textContent=s.querySelector('.notes').textContent;
+  presenter();
+  try{history.replaceState(null,'','#'+s.id)}catch{}
+}
+function paint(dir){const i=document.createElement('i'),bg=$('#bg');i.style.background=cur().dataset.bg;i.className=dir;bg.append(i);
+  setTimeout(()=>{while(bg.firstChild&&bg.firstChild!==i&&bg.contains(i))bg.firstChild.remove()},900);
+  document.body.style.setProperty('--fg',cur().dataset.fg)}
+function go(n,st=0){if(n<0||n>=slides.length)return;const dir=n<at?'back':'fwd',move=n!==at;at=n;step=st;
+  if(move)paint(dir);render()}
+function next(){step<+cur().dataset.steps?(step++,render()):go(at+1)}
+function prev(){step>0?(step--,render()):at&&go(at-1,+slides[at-1].dataset.steps)}
+
+/* ---------- Overview, notes, presenter window ---------- */
+$('#map ol').innerHTML=slides.map((s,i)=>`<li><button data-i="${i}" style="background:${s.dataset.bg};color:${s.dataset.fg}">${i+1}. ${s.querySelector('h1,h2').textContent}</button></li>`).join('');
+function map(show=$('#map').hidden){$('#map').hidden=!show;$$('#map button').forEach((b,i)=>b.setAttribute('aria-current',i===at));if(show)$$('#map button')[at].focus()}
+$('#map').onclick=e=>{const b=e.target.closest('button');if(b){map(false);b.blur();go(+b.dataset.i)}};
+const notes=()=>{$('#notes').hidden=!$('#notes').hidden};
+let pw,t0;
+function openPresenter(){pw=window.open('','deckNotes','width=820,height=620');if(!pw){$('#notes').hidden=false;return}
+  t0=Date.now();pw.document.title='Presenter notes';
+  pw.document.body.innerHTML='<style>body{margin:0;padding:28px 34px;background:#062f2c;color:#fff;font:24px/1.5 Segoe UI,sans-serif}#t{float:right;font-size:40px;font-weight:600}#n{white-space:pre-line;margin-top:20px}#x{margin-top:28px;color:#9ad1c4;font-size:20px}h1{font-size:30px;margin:0}</style><div id="t">0:00</div><h1 id="h"></h1><div id="n"></div><div id="x"></div>';
+  pw.document.onkeydown=keys;clearInterval(pw._t);pw._t=setInterval(()=>{if(pw.closed)return;const s=(Date.now()-t0)/1000|0;pw.document.getElementById('t').textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')},500);presenter()}
+function presenter(){if(!pw||pw.closed)return;const d=pw.document,n=slides[at+1];if(!d.getElementById('h'))return;
+  d.getElementById('h').textContent=`${at+1}. ${cur().querySelector('h1,h2').textContent}`;d.getElementById('n').textContent=$('#notes').textContent;
+  d.getElementById('x').textContent=`Click ${step} of ${cur().dataset.steps} on this slide. `+(n?'Next slide: '+n.querySelector('h1,h2').textContent:'This is the last slide.')}
+const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{});
+
+/* ---------- Input ---------- */
+function keys(e){if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,on=e.target.closest?.('button');
+  if((k===' '||k==='Enter')&&on)return;
+  if(!$('#map').hidden&&!['Escape','o','O'].includes(k))return;
+  const f={ArrowRight:next,ArrowDown:next,PageDown:next,' ':next,Enter:next,ArrowLeft:prev,ArrowUp:prev,PageUp:prev,Backspace:prev,Home:()=>go(0),End:()=>go(slides.length-1),
+    f:full,n:notes,s:openPresenter,o:()=>map(),Escape:()=>{map(false);$('#notes').hidden=true}}[k.length===1?k.toLowerCase():k];
+  if(f){e.preventDefault();f()}}
+document.addEventListener('keydown',keys);
+$('#stage').addEventListener('click',e=>{if(!e.target.closest('button,a')&&!String(getSelection()))next()});
+const blurAfter=f=>e=>{f();e.currentTarget.blur()};
+$('#next').onclick=blurAfter(next);$('#prev').onclick=blurAfter(prev);$('#mapb').onclick=()=>map();$('#nb').onclick=blurAfter(notes);$('#sb').onclick=blurAfter(openPresenter);$('#fb').onclick=blurAfter(full);
+let sx=null;addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>60)d<0?next():prev()});
+let idle;function wake(){$('#ui').classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>$('#ui').classList.add('idle'),3500)}
+addEventListener('pointermove',wake);wake();
+
+/* ---------- Start ---------- */
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);$('#stage').style.transform=`scale(${s}) translate(-50%,-50%)`}
+addEventListener('resize',fit);fit();
+const from=slides.findIndex(s=>'#'+s.id===location.hash);at=Math.max(from,0);
+addEventListener('hashchange',()=>{const i=slides.findIndex(s=>'#'+s.id===location.hash);if(i>=0&&i!==at)go(i)});
+slides.forEach(s=>s.style.setProperty('--fg',s.dataset.fg));
+paint('');render();setTimeout(()=>{intro=false;if(cur().id==='cover')drawPage()},500);
+}
+</script>
+</body>
+</html>
